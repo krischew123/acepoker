@@ -1,0 +1,74 @@
+{
+  "entities": {
+    "Player": {
+      "title": "Player",
+      "description": "A player in the poker game.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "name": { "type": "string" },
+        "chips": { "type": "integer" },
+        "bet": { "type": "integer" },
+        "cards": { "type": "array", "items": { "type": "object" } },
+        "isFolded": { "type": "boolean" },
+        "isAllIn": { "type": "boolean" },
+        "isDealer": { "type": "boolean" },
+        "isSmallBlind": { "type": "boolean" },
+        "isBigBlind": { "type": "boolean" },
+        "isBot": { "type": "boolean" },
+        "status": { "type": "string", "enum": ["active", "waiting", "disconnected"] },
+        "showHandPreference": { "type": "boolean" },
+        "emoji": { "type": "string" },
+        "chatMessage": { "type": "string" },
+        "totalHands": { "type": "integer" },
+        "wins": { "type": "integer" },
+        "aggressionScore": { "type": "number" }
+      },
+      "required": ["id", "name", "chips", "bet", "isFolded", "isAllIn", "status"]
+    },
+    "GameState": {
+      "title": "GameState",
+      "description": "The state of a poker game room.",
+      "type": "object",
+      "properties": {
+        "roomId": { "type": "string" },
+        "players": { "type": "array", "items": { "$ref": "Player" } },
+        "seats": { "type": "array", "items": { "type": "string" } },
+        "pot": { "type": "integer" },
+        "currentBet": { "type": "integer" },
+        "communityCards": { "type": "array", "items": { "type": "object" } },
+        "phase": { "type": "string", "enum": ["waiting", "pre-flop", "flop", "turn", "river", "showdown"] },
+        "activePlayerId": { "type": "string" },
+        "dealerIndex": { "type": "integer" },
+        "smallBlind": { "type": "integer" },
+        "bigBlind": { "type": "integer" },
+        "winners": { "type": "array", "items": { "type": "object" } },
+        "lastAction": { "type": "object" },
+        "hostId": { "type": "string" }
+      },
+      "required": ["roomId", "players", "seats", "pot", "currentBet", "phase", "smallBlind", "bigBlind"]
+    },
+    "User": {
+      "title": "User",
+      "description": "A user profile.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string" },
+        "name": { "type": "string" },
+        "email": { "type": "string" },
+        "role": { "type": "string", "enum": ["user", "admin"] }
+      },
+      "required": ["uid", "name", "email", "role"]
+    }
+  },
+  "firestore": {
+    "/rooms/{roomId}": {
+      "schema": "GameState",
+      "description": "Poker game room state."
+    },
+    "/users/{userId}": {
+      "schema": "User",
+      "description": "User profile data."
+    }
+  }
+}

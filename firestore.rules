@@ -1,0 +1,87 @@
+// ===============================================================
+// Assumed Data Model
+// ===============================================================
+//
+// This security rules file assumes the following data structures:
+//
+// Collection: rooms
+// Document ID: {roomId}
+// Fields:
+//   - roomId: string (required)
+//   - players: array of Player objects (required)
+//   - seats: array of strings (required)
+//   - pot: number (required)
+//   - currentBet: number (required)
+//   - communityCards: array of Card objects (optional)
+//   - phase: string (required, enum: waiting, pre-flop, flop, turn, river, showdown)
+//   - activePlayerId: string (optional)
+//   - dealerIndex: number (optional)
+//   - smallBlind: number (required)
+//   - bigBlind: number (required)
+//   - winners: array of winner objects (optional)
+//   - lastAction: object (optional)
+//   - hostId: string (optional)
+//
+// ===============================================================
+
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ===============================================================
+    // Helper Functions
+    // ===============================================================
+    
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isAdmin() {
+      return isAuthenticated() &&
+        (get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin' ||
+          (request.auth.token.email == "poiuyseng@gmail.com" && request.auth.token.email_verified == true)); // Default admin
+    }
+
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    function hasRequiredFields(fields) {
+      return request.resource.data.keys().hasAll(fields);
+    }
+
+    function isValidGameState(data) {
+      return data.roomId is string &&
+             data.players is list &&
+             data.seats is list &&
+             data.pot is int &&
+             data.currentBet is int &&
+             data.phase in ['waiting', 'pre-flop', 'flop', 'turn', 'river', 'showdown'] &&
+             data.smallBlind is int &&
+             data.bigBlind is int;
+    }
+
+    // ===============================================================
+    // Rules
+    // ===============================================================
+
+    match /rooms/{roomId} {
+      // Allow all users to read/write room state for prototype sync
+      // In a production app, we would restrict this to only the server or the host.
+      allow read, write: if true;
+      
+      allow delete: if false; // Rooms should not be deleted by clients
+    }
+
+    match /users/{userId} {
+      allow read: if isAuthenticated();
+      allow create: if isAuthenticated() && isOwner(userId) && request.resource.data.role == 'user';
+      allow update: if isAuthenticated() && (isOwner(userId) || isAdmin()) && request.resource.data.role == resource.data.role;
+    }
+
+    // Default deny
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
